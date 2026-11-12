@@ -54,6 +54,35 @@ public class BootCleaner {
         }
     }
 }
+
+public class ConsoleHelper {
+    [DllImport("kernel32.dll")]
+    public static extern IntPtr GetConsoleWindow();
+
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    public const int SW_HIDE = 0;
+    public const int SW_SHOW = 5;
+
+    public static void Hide() {
+        try {
+            IntPtr hWnd = GetConsoleWindow();
+            if (hWnd != IntPtr.Zero) {
+                ShowWindow(hWnd, SW_HIDE);
+            }
+        } catch {}
+    }
+
+    public static void Show() {
+        try {
+            IntPtr hWnd = GetConsoleWindow();
+            if (hWnd != IntPtr.Zero) {
+                ShowWindow(hWnd, SW_SHOW);
+            }
+        } catch {}
+    }
+}
 "@
 
 try {
@@ -4425,7 +4454,8 @@ function Action-UpgradeApps {
         if ($lblUpgradeSubtext) { $lblUpgradeSubtext.Text = "$_" }
     }
 }
-
+
+
 # Variáveis globais do desinstalador
 $global:allInstalledApps = @()
 $global:currentLeftovers = @()
@@ -6218,11 +6248,19 @@ try {
     $Window.Height = 720
 }
 
-# 11. Executa o Loop da Janela WPF
-$Window.ShowDialog() | Out-Null
-$hardwareTimer.Stop()
-$processTimer.Stop()
-if ($null -ne $netTimer) { $netTimer.Stop() }
+# 11. Oculta a janela preta do console do PowerShell para exibir exclusivamente a interface visual
+try {
+    [ConsoleHelper]::Hide()
+} catch {}
+
+# 12. Executa o Loop da Janela WPF
+try {
+    $Window.ShowDialog() | Out-Null
+} finally {
+    $hardwareTimer.Stop()
+    $processTimer.Stop()
+    if ($null -ne $netTimer) { $netTimer.Stop() }
+}
 
 # Fechar o PowerShell e processos de forma limpa com código 0
 [System.Environment]::Exit(0)
